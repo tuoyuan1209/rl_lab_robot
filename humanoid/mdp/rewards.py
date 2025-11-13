@@ -261,7 +261,7 @@ class power_consumption(ManagerTermBase):
 
 
 
-    # --- COM 高度稳定 ---
+# --- COM 高度稳定 ---
 def com_height_error(env, target_height, asset_cfg: SceneEntityCfg = SceneEntityCfg("robot")):
     robot = env.scene[asset_cfg.name]
     com = robot.data.root_pos_w[:, 2]

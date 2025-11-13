@@ -29,8 +29,8 @@ from isaaclab.utils import configclass
 import isaaclab_tasks.manager_based.classic.humanoid.mdp as mdp
 
 # 导入预定义的人形机器人资产配置
-from isaaclab_assets.robots.humanoid import HUMANOID_CFG  # isort:skip
-
+#from isaaclab_assets.robots.humanoid import HUMANOID_CFG  # isort:skip
+from isaaclab_assets.robots.unitree import G1_CFG
 
 ##
 # 场景定义
@@ -57,8 +57,8 @@ class MySceneCfg(InteractiveSceneCfg):
         debug_vis=False,                        # 是否显示调试可视化
     )
 
-    # 机器人配置，使用预定义的人形机器人配置并替换其路径
-    robot = HUMANOID_CFG.replace(prim_path="{ENV_REGEX_NS}/Robot")
+    # 机器人配置，使用宇树G1机器人配置并替换其路径
+    robot = G1_CFG.replace(prim_path="{ENV_REGEX_NS}/Robot")
 
 
     # 光源配置
@@ -83,39 +83,33 @@ class ActionsCfg:
     定义了强化学习环境中的动作空间，这里是关节力矩控制。
     """
 
-    # 关节力矩动作配置
-    # joint_effort = mdp.JointEffortActionCfg(
-    #     asset_name="robot",                     # 控制的目标资产名称
-    #     joint_names=[".*"],                     # 控制所有关节（正则表达式匹配所有）
-    #     scale={                                 # 各关节力矩缩放因子（模拟电机最大力矩）
-    #         ".*_waist.*": 67.5,                # 腰部关节力矩上限
-    #         ".*_upper_arm.*": 67.5,            # 上臂关节力矩上限
-    #         "pelvis": 67.5,                    # 骨盆关节力矩上限
-    #         ".*_lower_arm": 45.0,              # 前臂关节力矩上限
-    #         ".*_thigh:0": 45.0,                # 大腿关节力矩上限
-    #         ".*_thigh:1": 135.0,               # 大腿关节力矩上限（不同编号）
-    #         ".*_thigh:2": 45.0,                # 大腿关节力矩上限（不同编号）
-    #         ".*_shin": 90.0,                   # 小腿关节力矩上限
-    #         ".*_foot.*": 22.5,                 # 脚部关节力矩上限
-    #     },
-    # )
-
+    # 关节力矩动作配置（适配宇树G1机器人）
     joint_effort = mdp.JointEffortActionCfg(
         asset_name="robot",                     # 控制的目标资产名称
         joint_names=[".*"],                     # 控制所有关节（正则表达式匹配所有）
-        scale={                                 # 各关节力矩缩放因子（模拟电机最大力矩）
-            ".*_waist.*": 67.5,                # 腰部关节力矩上限
-            ".*_upper_arm.*": 67.5,            # 上臂关节力矩上限
-            "pelvis": 67.5,                    # 骨盆关节力矩上限
-            ".*_lower_arm": 45.0,              # 前臂关节力矩上限
-            ".*_thigh:0": 45.0,                # 大腿关节力矩上限
-            ".*_thigh:1": 135.0,               # 大腿关节力矩上限（不同编号）
-            ".*_thigh:2": 45.0,                # 大腿关节力矩上限（不同编号）
-            ".*_shin": 90.0,                   # 小腿关节力矩上限
-            ".*_foot.*": 22.5,                 # 脚部关节力矩上限
+        scale={                                 # 各关节力矩缩放因子
+            ".*_hip_yaw_joint": 150.0,         # 髋关节偏航
+            ".*_hip_roll_joint": 150.0,        # 髋关节翻滚
+            ".*_hip_pitch_joint": 200.0,       # 髋关节俯仰
+            ".*_knee_joint": 200.0,            # 膝关节
+            ".*_ankle_pitch_joint": 20.0,      # 踝关节俯仰
+            ".*_ankle_roll_joint": 20.0,       # 踝关节翻滚
+            "torso_joint": 200.0,              # 躯干关节
+            ".*_shoulder_pitch_joint": 40.0,   # 肩关节俯仰
+            ".*_shoulder_roll_joint": 40.0,    # 肩关节翻滚
+            ".*_shoulder_yaw_joint": 40.0,     # 肩关节偏航
+            ".*_elbow_pitch_joint": 40.0,      # 肘关节俯仰
+            ".*_elbow_roll_joint": 40.0,       # 肘关节翻滚
+            # 手部关节
+            ".*_five_joint": 10.0,
+            ".*_three_joint": 10.0,
+            ".*_six_joint": 10.0,
+            ".*_four_joint": 10.0,
+            ".*_zero_joint": 10.0,
+            ".*_one_joint": 10.0,
+            ".*_two_joint": 10.0,
         },
     )
-
 
 @configclass
 class ObservationsCfg:
@@ -156,16 +150,16 @@ class ObservationsCfg:
         # 关节相对速度（缩放因子0.1用于归一化）
         joint_vel_rel = ObsTerm(func=mdp.joint_vel_rel, scale=0.1)
         # 脚部受到的外力（缩放因子0.01用于归一化）
-        feet_body_forces = ObsTerm(
-            func=mdp.body_incoming_wrench,
-            scale=0.01,
-            params={
-                "asset_cfg": SceneEntityCfg(
-                    "robot", 
-                    body_names=["left_foot", "right_foot"]  # 只关注左右脚
-                )
-            },
-        )
+        # feet_body_forces = ObsTerm(
+        #     func=mdp.body_incoming_wrench,
+        #     scale=0.01,
+        #     params={
+        #         "asset_cfg": SceneEntityCfg(
+        #             "robot", 
+        #             body_names=["left_ankle_link", "right_ankle_link"]  # G1机器人的脚部链接名称
+        #         )
+        #     },
+        # )
         # 上一时刻的动作值
         actions = ObsTerm(func=mdp.last_action)
 
@@ -237,45 +231,67 @@ class RewardsCfg:
     #         "target_pos": (1000.0, 0.0, 0.0)   # 目标位置
     #     }
     # )
-    # # (5) 动作大小惩罚：避免过大的控制命令
-    # action_l2 = RewTerm(func=mdp.action_l2, weight=-0.01)
-    # # (6) 能量消耗惩罚：鼓励节能行为
-    # energy = RewTerm(
-    #     func=mdp.power_consumption,            # 功率消耗惩罚函数
-    #     weight=-0.005,                         # 惩罚权重（负值）
-    #     params={
-    #         "gear_ratio": {                    # 各关节齿轮比（与动作配置中一致）
-    #             ".*_waist.*": 67.5,
-    #             ".*_upper_arm.*": 67.5,
-    #             "pelvis": 67.5,
-    #             ".*_lower_arm": 45.0,
-    #             ".*_thigh:0": 45.0,
-    #             ".*_thigh:1": 135.0,
-    #             ".*_thigh:2": 45.0,
-    #             ".*_shin": 90.0,
-    #             ".*_foot.*": 22.5,
-    #         }
-    #     },
-    # )
-    # # (7) 关节极限位置惩罚：避免关节接近运动范围极限
-    # joint_pos_limits = RewTerm(
-    #     func=mdp.joint_pos_limits_penalty_ratio,  # 关节位置限制惩罚函数
-    #     weight=-0.25,                          # 惩罚权重
-    #     params={
-    #         "threshold": 0.98,                 # 关节极限阈值（98%的关节范围）
-    #         "gear_ratio": {                    # 各关节齿轮比
-    #             ".*_waist.*": 67.5,
-    #             ".*_upper_arm.*": 67.5,
-    #             "pelvis": 67.5,
-    #             ".*_lower_arm": 45.0,
-    #             ".*_thigh:0": 45.0,
-    #             ".*_thigh:1": 135.0,
-    #             ".*_thigh:2": 45.0,
-    #             ".*_shin": 90.0,
-    #             ".*_foot.*": 22.5,
-    #         },
-    #     },
-    # )
+    # (5) 动作大小惩罚：避免过大的控制命令
+    action_l2 = RewTerm(func=mdp.action_l2, weight=-0.01)
+    # (6) 能量消耗惩罚：鼓励节能行为
+    energy = RewTerm(
+        func=mdp.power_consumption,            # 功率消耗惩罚函数
+        weight=-0.005,                         # 惩罚权重（负值）
+        params={
+            "gear_ratio": {                    # 各关节齿轮比（与动作配置中一致）
+                ".*_hip_yaw_joint": 150.0,     # 髋关节偏航
+                ".*_hip_roll_joint": 150.0,    # 髋关节翻滚
+                ".*_hip_pitch_joint": 200.0,   # 髋关节俯仰
+                ".*_knee_joint": 200.0,        # 膝关节
+                ".*_ankle_pitch_joint": 20.0,  # 踝关节俯仰
+                ".*_ankle_roll_joint": 20.0,   # 踝关节翻滚
+                "torso_joint": 200.0,          # 躯干关节
+                ".*_shoulder_pitch_joint": 40.0,  # 肩关节俯仰
+                ".*_shoulder_roll_joint": 40.0,   # 肩关节翻滚
+                ".*_shoulder_yaw_joint": 40.0,    # 肩关节偏航
+                ".*_elbow_pitch_joint": 40.0,     # 肘关节俯仰
+                ".*_elbow_roll_joint": 40.0,      # 肘关节翻滚
+                # 手部关节
+                ".*_five_joint": 10.0,
+                ".*_three_joint": 10.0,
+                ".*_six_joint": 10.0,
+                ".*_four_joint": 10.0,
+                ".*_zero_joint": 10.0,
+                ".*_one_joint": 10.0,
+                ".*_two_joint": 10.0,
+            }
+        },
+    )
+    # (7) 关节极限位置惩罚：避免关节接近运动范围极限
+    joint_pos_limits = RewTerm(
+        func=mdp.joint_pos_limits_penalty_ratio,  # 关节位置限制惩罚函数
+        weight=-0.5,                          # 惩罚权重
+        params={
+            "threshold": 0.98,                 # 关节极限阈值（98%的关节范围）
+            "gear_ratio": {                    # 各关节齿轮比
+                ".*_hip_yaw_joint": 150.0,     # 髋关节偏航
+                ".*_hip_roll_joint": 150.0,    # 髋关节翻滚
+                ".*_hip_pitch_joint": 200.0,   # 髋关节俯仰
+                ".*_knee_joint": 200.0,        # 膝关节
+                ".*_ankle_pitch_joint": 20.0,  # 踝关节俯仰
+                ".*_ankle_roll_joint": 20.0,   # 踝关节翻滚
+                "torso_joint": 200.0,          # 躯干关节
+                ".*_shoulder_pitch_joint": 40.0,  # 肩关节俯仰
+                ".*_shoulder_roll_joint": 40.0,   # 肩关节翻滚
+                ".*_shoulder_yaw_joint": 40.0,    # 肩关节偏航
+                ".*_elbow_pitch_joint": 40.0,     # 肘关节俯仰
+                ".*_elbow_roll_joint": 40.0,      # 肘关节翻滚
+                # 手部关节
+                ".*_five_joint": 10.0,
+                ".*_three_joint": 10.0,
+                ".*_six_joint": 10.0,
+                ".*_four_joint": 10.0,
+                ".*_zero_joint": 10.0,
+                ".*_one_joint": 10.0,
+                ".*_two_joint": 10.0,
+            },
+        },
+    )
     # ---- COM 高度稳定（防止蹲下或跳起）----
     # com_height_stability = RewTerm(
     #     func=mdp.com_height_error,
@@ -285,6 +301,7 @@ class RewardsCfg:
     #         "asset_cfg": SceneEntityCfg("robot"),
     #     },
     # )
+
     # ---- 线速度平稳（避免漂移）----
     lin_vel_stability = RewTerm(
         func=mdp.base_lin_vel_error,
@@ -315,7 +332,7 @@ class RewardsCfg:
     # 添加存活奖励 - 鼓励智能体保持在有效的状态中
     alive_bonus = RewTerm(
         func=mdp.alive_bonus,
-        weight=1.0,
+        weight=0.5,
         params={
             "asset_cfg": SceneEntityCfg("robot"),
         },
@@ -324,20 +341,20 @@ class RewardsCfg:
      # 添加站立奖励
     stand_reward = RewTerm(
         func=mdp.stand_reward,
-        weight=20.0,
+        weight=2.0,
         params={
-            "stand_height": 1.3,
+            "stand_height": 0.74,
             "asset_cfg": SceneEntityCfg("robot"),
         },
     )
     # 添加关节位置奖励，鼓励保持默认姿势
-    joint_position_reward = RewTerm(
-        func=mdp.joint_position_reward,
-        weight=0.5,
-        params={
-            "asset_cfg": SceneEntityCfg("robot"),
-        },
-    )
+    # joint_position_reward = RewTerm(
+    #     func=mdp.joint_position_reward,
+    #     weight=1.0,
+    #     params={
+    #         "asset_cfg": SceneEntityCfg("robot"),
+    #     },
+    # )
     # ---- 接触平衡（确保脚接触地面）----
     # feet_balance = RewTerm(
     #     func=mdp.feet_contact_balance_reward,
@@ -362,7 +379,7 @@ class TerminationsCfg:
     # (2) 跌倒终止：机器人高度过低时终止（认为已经跌倒）
     torso_height = DoneTerm(
         func=mdp.root_height_below_minimum,    # 根据根节点高度判断是否跌倒
-        params={"minimum_height": 0.3}         # 最小高度阈值
+        params={"minimum_height": 0.5}         # 最小高度阈值
     )
 
 
@@ -374,7 +391,8 @@ class HumanoidEnvCfg(ManagerBasedRLEnvCfg):
     """
 
     # 场景设置：使用自定义场景配置，包含4096个并行环境，环境间距5米
-    scene: MySceneCfg = MySceneCfg(num_envs=16, env_spacing=5.0, clone_in_fabric=True)
+    #scene: MySceneCfg = MySceneCfg(num_envs=16, env_spacing=5.0, clone_in_fabric=True)
+    scene: MySceneCfg = MySceneCfg(num_envs=2048, env_spacing=5.0, clone_in_fabric=True)
     # 基本设置
     observations: ObservationsCfg = ObservationsCfg()  # 观测配置
     actions: ActionsCfg = ActionsCfg()                # 动作配置
@@ -386,12 +404,18 @@ class HumanoidEnvCfg(ManagerBasedRLEnvCfg):
     def __post_init__(self):
         """后初始化处理，设置环境的基本参数"""
         # 通用设置
-        self.decimation = 2                           # 决策频率降采样因子（物理步数:控制步数 = 2:1）
-        self.episode_length_s = 16.0                  # episode长度（秒）
+        self.decimation = 4                           # 决策频率降采样因子（物理步数:控制步数 = 4:1）
+        self.episode_length_s = 20.0                  # episode长度（秒）
         # 仿真设置
-        self.sim.dt = 1 / 60.0                       # 物理仿真时间步长（120Hz）
+        self.sim.dt = 1 / 120.0                       # 物理仿真时间步长（120Hz）
         self.sim.render_interval = self.decimation    # 渲染间隔
         self.sim.physx.bounce_threshold_velocity = 0.2  # PhysX反弹速度阈值
+        # 优化内存使用的PhysX参数
+        self.sim.physx.gpu_found_lost_aggregate_pairs_capacity = 1024 * 1024 * 1  # 从4减少到1
+        self.sim.physx.gpu_total_aggregate_pairs_capacity = 1024 * 1024 * 4      # 从32减少到4
+        self.sim.physx.gpu_max_rigid_contact_count = 1024 * 1024 * 1             # 添加限制
+        self.sim.physx.gpu_max_rigid_patch_count = 1024 * 1024 * 1               # 添加限制
+        self.sim.physx.gpu_heap_capacity = 64 * 1024 * 1024                      # 减少GPU堆容量
         # 默认摩擦材料属性
         self.sim.physics_material.static_friction = 1.0   # 静摩擦系数
         self.sim.physics_material.dynamic_friction = 1.0  # 动摩擦系数
